@@ -1,0 +1,54 @@
+# Maakt automatisch een GitHub-release zodra er op main een nieuw versienummer binnenkomt
+# (kop "Version:" in de hoofd-PHP of style.css). WordPress op stemlp.nl ziet die release
+# en biedt hem aan als update. Zelf een tag maken is niet nodig.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versie bepalen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SLUG="${{ github.event.repository.name }}"
+          if [ -f "$SLUG.php" ]; then FILE="$SLUG.php"; else FILE=style.css; fi
+          VERSION=$(grep -m1 -E '^[[:space:]*]*Version:' "$FILE" | sed -E 's/.*Version:[[:space:]]*//' | tr -d '\r[:space:]')
+          if [ -z "$VERSION" ]; then echo "::error::Geen Version: gevonden in $FILE"; exit 1; fi
+          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION bestaat al; niets te doen."
+            echo "new=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nieuwe versie: $VERSION"
+            echo "new=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Zip maken
+        if: steps.v.outputs.new == 'yes'
+        run: |
+          SLUG="${{ steps.v.outputs.slug }}"
+          mkdir -p "dist/$SLUG"
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' --exclude '.gitignore' --exclude '.gitattributes' ./ "dist/$SLUG/"
+          cd dist && zip -qr "$SLUG.zip" "$SLUG"
+
+      - name: Release maken
+        if: steps.v.outputs.new == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          git log -1 --format=%B > notes.txt
+          gh release create "v$V" "dist/${{ steps.v.outputs.slug }}.zip" --target "$GITHUB_SHA" --title "$V" --notes-file notes.txt
