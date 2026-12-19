@@ -8,13 +8,17 @@
  * dat aan die release hangt aan als update. Geen extra plugin en geen token nodig (openbare repo's).
  *
  * Dit bestand staat in elk LP-pakket; de class wordt maar één keer geladen.
+ *
+ * De nieuwste versie wordt gelezen van github.com/{repo}/releases/latest (die stuurt door naar de
+ * tag), niet via de GitHub-API: die staat per server maar 60 vragen per uur toe, en op gedeelde
+ * hosting is die grens snel bereikt. De API is alleen nog een terugvaloptie.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! class_exists( 'LP_GitHub_Updater' ) ) {
+if ( ! class_exists( 'LP_GitHub_Updater_2' ) ) {
 
-	final class LP_GitHub_Updater {
+	final class LP_GitHub_Updater_2 {
 
 		private const CACHE = 6 * HOUR_IN_SECONDS;
 
@@ -40,11 +44,16 @@ if ( ! class_exists( 'LP_GitHub_Updater' ) ) {
 		 * op de pagina Updates haalt meteen opnieuw op.
 		 */
 		private static function release( string $repo ): ?array {
-			$key    = 'lp_ghu_' . md5( $repo );
+			$key    = 'lp_ghu2_' . md5( $repo );
 			$forced = is_admin() && isset( $_GET['force-check'] ); // phpcs:ignore WordPress.Security.NonceVerification
 			$cached = $forced ? false : get_site_transient( $key );
 			if ( is_array( $cached ) ) {
 				return $cached['version'] ? $cached : null;
+			}
+			$out = self::release_from_redirect( $repo );
+			if ( $out ) {
+				set_site_transient( $key, $out, self::CACHE );
+				return $out;
 			}
 			$res  = wp_remote_get(
 				'https://api.github.com/repos/' . $repo . '/releases/latest',
@@ -74,6 +83,33 @@ if ( ! class_exists( 'LP_GitHub_Updater' ) ) {
 			// Bij een fout kort bewaren, zodat de site GitHub niet bij elke pagina opnieuw vraagt.
 			set_site_transient( $key, $out, $out['version'] ? self::CACHE : HOUR_IN_SECONDS );
 			return $out['version'] ? $out : null;
+		}
+
+		/**
+		 * Versie en zip via de gewone GitHub-pagina: /releases/latest stuurt door naar /releases/tag/vX.Y.Z.
+		 * Het zip-bestand heet zoals de repository (bijv. lp-core.zip) en hangt aan die release.
+		 */
+		private static function release_from_redirect( string $repo ): ?array {
+			$res = wp_remote_head(
+				'https://github.com/' . $repo . '/releases/latest',
+				array( 'redirection' => 0, 'timeout' => 10, 'user-agent' => 'stemlp.nl-wordpress' )
+			);
+			if ( is_wp_error( $res ) ) {
+				return null;
+			}
+			$loc = (string) wp_remote_retrieve_header( $res, 'location' );
+			if ( ! preg_match( '~/releases/tag/([^/?#]+)$~', $loc, $m ) ) {
+				return null;
+			}
+			$tag  = rawurldecode( $m[1] );
+			$slug = basename( $repo );
+			return array(
+				'version' => ltrim( $tag, 'vV' ),
+				'url'     => 'https://github.com/' . $repo . '/releases/tag/' . rawurlencode( $tag ),
+				'package' => 'https://github.com/' . $repo . '/releases/download/' . rawurlencode( $tag ) . '/' . $slug . '.zip',
+				'notes'   => '',
+				'date'    => '',
+			);
 		}
 
 		public static function plugin_update( $update, array $data, string $file ) {
@@ -170,4 +206,4 @@ if ( ! class_exists( 'LP_GitHub_Updater' ) ) {
 	}
 }
 
-LP_GitHub_Updater::init();
+LP_GitHub_Updater_2::init();

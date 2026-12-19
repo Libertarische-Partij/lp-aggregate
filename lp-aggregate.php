@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LP Aggregate
  * Description:       Haalt automatisch nieuwe artikelen en evenementen op van bevriende sites (Libertair Perspectief, Koerbagh Instituut, Mises Nederland) en zet ze als doorverwijzing op stemlp.nl: titel, datum, samenvatting en afbeelding hier, de volledige tekst op de bronsite.
- * Version:           1.4.0
+ * Version:           1.4.1
  * Update URI:        https://github.com/Libertarische-Partij/lp-aggregate
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/github-updater.php'; // Updates via GitHub-releases.
 
-const LP_AGG_VERSION = '1.4.0';
+const LP_AGG_VERSION = '1.4.1';
 const LP_AGG_OPTION  = 'lp_aggregate_settings';
 const LP_AGG_LOG     = 'lp_aggregate_log';
 const LP_AGG_CRON    = 'lp_aggregate_run';
