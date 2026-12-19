@@ -1,6 +1,6 @@
 # LP Aggregate
 
-Haalt automatisch nieuwe artikelen en evenementen op van Libertair Perspectief, Koerbagh Instituut en Mises Nederland en zet ze op stemlp.nl als doorverwijzing: titel, datum, afbeelding en locatie hier, de volledige tekst op de bronsite. Instellingen: *Instellingen → LP Aggregate*.
+Haalt automatisch nieuwe artikelen en evenementen op van Libertair Perspectief, Koerbagh Instituut en Mises Nederland en zet ze op stemlp.nl als doorverwijzing: titel, datum en afbeelding hier, de volledige tekst op de bronsite. Instellingen: *Instellingen → LP Aggregate*.
 
 Onderdeel van de website [stemlp.nl](https://stemlp.nl) van de Libertaire Partij.
 

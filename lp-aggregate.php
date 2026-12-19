@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LP Aggregate
  * Description:       Haalt automatisch nieuwe artikelen en evenementen op van bevriende sites (Libertair Perspectief, Koerbagh Instituut, Mises Nederland) en zet ze als doorverwijzing op stemlp.nl: titel, datum, samenvatting en afbeelding hier, de volledige tekst op de bronsite.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Update URI:        https://github.com/Libertarische-Partij/lp-aggregate
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/github-updater.php'; // Updates via GitHub-releases.
 
-const LP_AGG_VERSION = '1.3.0';
+const LP_AGG_VERSION = '1.4.0';
 const LP_AGG_OPTION  = 'lp_aggregate_settings';
 const LP_AGG_LOG     = 'lp_aggregate_log';
 const LP_AGG_CRON    = 'lp_aggregate_run';
@@ -258,39 +258,6 @@ function lp_agg_articles( string $key, array $src, array $settings, array &$log 
 	$log[] = $src['naam'] . ': ' . $new . ' nieuwe ' . strtolower( lp_agg_soort( $src ) );
 }
 
-/** Locatie van een bron-evenement overnemen als locatie (venue) in The Events Calendar; bestaande met dezelfde naam en plaats wordt hergebruikt. */
-function lp_agg_venue( $v ): int {
-	if ( ! is_array( $v ) || ! function_exists( 'tribe_create_venue' ) ) {
-		return 0;
-	}
-	$name = html_entity_decode( wp_strip_all_tags( (string) ( $v['venue'] ?? '' ) ), ENT_QUOTES, 'UTF-8' );
-	$city = (string) ( $v['city'] ?? '' );
-	if ( '' === $name && '' === $city ) {
-		return 0;
-	}
-	if ( '' === $name ) {
-		$name = $city;
-	}
-	global $wpdb;
-	$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'tribe_venue' AND post_status = 'publish' AND post_title = %s", $name ) );
-	foreach ( $ids as $id ) {
-		if ( '' === $city || 0 === strcasecmp( (string) get_post_meta( (int) $id, '_VenueCity', true ), $city ) ) {
-			return (int) $id;
-		}
-	}
-	$args = array(
-		'Venue'    => $name,
-		'Address'  => (string) ( $v['address'] ?? '' ),
-		'City'     => $city,
-		'Zip'      => (string) ( $v['zip'] ?? '' ),
-		'Province' => (string) ( $v['province'] ?? $v['state'] ?? '' ),
-		'Country'  => (string) ( $v['country'] ?? '' ),
-		'URL'      => esc_url_raw( (string) ( $v['website'] ?? '' ) ),
-		'Phone'    => (string) ( $v['phone'] ?? '' ),
-	);
-	return (int) tribe_create_venue( $args );
-}
-
 /** Evenementen van één bron (The Events Calendar). Komende evenementen worden bijgewerkt; vervallen ze bij de bron, dan gaan ze hier naar de prullenbak. */
 function lp_agg_events( string $key, array $src, array $settings, array &$log ): void {
 	if ( ! function_exists( 'tribe_create_event' ) ) {
@@ -338,11 +305,7 @@ function lp_agg_events( string $key, array $src, array $settings, array &$log ):
 			'EventURL'         => esc_url_raw( $url ),
 			'EventCost'        => (string) ( $ev['cost'] ?? '' ),
 		);
-		$venue_id = lp_agg_venue( $ev['venue'] ?? null );
-		if ( $venue_id ) {
-			$args['Venue']        = array( 'VenueID' => $venue_id );
-			$args['EventVenueID'] = $venue_id;
-		}
+		// Geen locatie overnemen: het evenement linkt door naar de bron, en zo ontstaan geen dubbele locaties.
 		$id = lp_agg_find( 'tribe_events', $akey, $url );
 		if ( $id ) {
 			if ( $tags ) {
@@ -372,9 +335,6 @@ function lp_agg_events( string $key, array $src, array $settings, array &$log ):
 			++$new;
 		}
 		update_post_meta( $id, 'lp_extern_url', esc_url_raw( $url ) );
-		if ( $venue_id ) {
-			update_post_meta( $id, '_EventVenueID', $venue_id );
-		}
 	}
 	// Komende evenementen die bij de bron niet meer bestaan: naar de prullenbak.
 	$mine = get_posts(
