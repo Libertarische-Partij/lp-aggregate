@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LP Aggregate
  * Description:       Haalt automatisch nieuwe artikelen en evenementen op van bevriende sites (Libertair Perspectief, Koerbagh Instituut, Mises Nederland) en zet ze als doorverwijzing op stemlp.nl: titel, datum, samenvatting en afbeelding hier, de volledige tekst op de bronsite.
- * Version:           1.6.0
+ * Version:           1.6.1
  * Update URI:        https://github.com/Libertarische-Partij/lp-aggregate
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/github-updater.php'; // Updates via GitHub-releases.
 
-const LP_AGG_VERSION = '1.6.0';
+const LP_AGG_VERSION = '1.6.1';
 const LP_AGG_OPTION  = 'lp_aggregate_settings';
 const LP_AGG_LOG     = 'lp_aggregate_log';
 const LP_AGG_CRON    = 'lp_aggregate_run';
@@ -571,7 +571,7 @@ add_action(
 	new MutationObserver(function(m){ m.forEach(function(r){ r.addedNodes.forEach(function(n){ if (n.nodeType === 1) { mark(n); } }); }); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-<style>.lp-agg-bron{display:inline-block;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.15em .55em;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"\2192\00a0";}</style>
+<style>.lp-agg-bron{display:inline-flex;align-items:center;gap:.45em;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.2em .6em;font-size:.72rem;font-weight:700;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"";flex:0 0 auto;width:1.05em;height:1.05em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11M9 3.5 13.5 8 9 12.5' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11M9 3.5 13.5 8 9 12.5' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat}</style>
 		<?php
 	},
 	50
