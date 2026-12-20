@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LP Aggregate
  * Description:       Haalt automatisch nieuwe artikelen en evenementen op van bevriende sites (Libertair Perspectief, Koerbagh Instituut, Mises Nederland) en zet ze als doorverwijzing op stemlp.nl: titel, datum, samenvatting en afbeelding hier, de volledige tekst op de bronsite.
- * Version:           1.5.0
+ * Version:           1.6.0
  * Update URI:        https://github.com/Libertarische-Partij/lp-aggregate
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/github-updater.php'; // Updates via GitHub-releases.
 
-const LP_AGG_VERSION = '1.5.0';
+const LP_AGG_VERSION = '1.6.0';
 const LP_AGG_OPTION  = 'lp_aggregate_settings';
 const LP_AGG_LOG     = 'lp_aggregate_log';
 const LP_AGG_CRON    = 'lp_aggregate_run';
@@ -575,4 +575,62 @@ add_action(
 		<?php
 	},
 	50
+);
+
+/* ------------------------------------------------------------------ */
+/* Handmatige doorverwijzing: veld "Doorverwijzen naar" bij berichten   */
+/* en evenementen, voor items die niet via een bron binnenkomen         */
+/* ------------------------------------------------------------------ */
+
+add_action(
+	'init',
+	static function (): void {
+		foreach ( array( 'post', 'tribe_events' ) as $type ) {
+			register_post_meta(
+				$type,
+				'lp_extern_url',
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => 'esc_url_raw',
+					'auth_callback'     => static fn( $allowed, $key, $post_id ) => current_user_can( 'edit_post', $post_id ),
+				)
+			);
+		}
+	}
+);
+
+add_action(
+	'add_meta_boxes',
+	static function (): void {
+		foreach ( array( 'post', 'tribe_events' ) as $type ) {
+			add_meta_box( 'lp-doorverwijzing', 'Doorverwijzing', 'lp_agg_doorverwijzing_box', $type, 'side', 'default' );
+		}
+	}
+);
+
+function lp_agg_doorverwijzing_box( WP_Post $post ): void {
+	wp_nonce_field( 'lp_agg_doorverwijzing', 'lp_agg_doorverwijzing_nonce' );
+	echo '<p><label for="lp-extern-url">Doorverwijzen naar (volledige link):</label></p>';
+	echo '<input type="url" id="lp-extern-url" name="lp_extern_url" class="widefat" placeholder="https://" value="' . esc_attr( lp_agg_external_url( $post->ID ) ) . '">';
+	echo '<p class="description">Ingevuld: in overzichten linkt dit item direct naar die pagina (in een nieuw venster), met het bronbalkje eronder. Geef het ook de tag Doorverwijzing. Leeg: een gewoon item.</p>';
+}
+
+add_action(
+	'save_post',
+	static function ( int $post_id ): void {
+		if ( ! isset( $_POST['lp_agg_doorverwijzing_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['lp_agg_doorverwijzing_nonce'] ) ), 'lp_agg_doorverwijzing' ) ) {
+			return;
+		}
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		$url = esc_url_raw( trim( (string) wp_unslash( $_POST['lp_extern_url'] ?? '' ) ) );
+		if ( '' === $url ) {
+			delete_post_meta( $post_id, 'lp_extern_url' );
+		} else {
+			update_post_meta( $post_id, 'lp_extern_url', $url );
+		}
+	}
 );
