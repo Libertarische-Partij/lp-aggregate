@@ -571,7 +571,7 @@ add_action(
 	new MutationObserver(function(m){ m.forEach(function(r){ r.addedNodes.forEach(function(n){ if (n.nodeType === 1) { mark(n); } }); }); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-<style>.lp-agg-bron{display:inline-block;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.15em .55em;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"\\2192\\00a0";}</style>
+<style>.lp-agg-bron{display:inline-block;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.15em .55em;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"\2192\00a0";}</style>
 		<?php
 	},
 	50
