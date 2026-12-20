@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       LP Aggregate
  * Description:       Haalt automatisch nieuwe artikelen en evenementen op van bevriende sites (Libertair Perspectief, Koerbagh Instituut, Mises Nederland) en zet ze als doorverwijzing op stemlp.nl: titel, datum, samenvatting en afbeelding hier, de volledige tekst op de bronsite.
- * Version:           1.4.1
+ * Version:           1.5.0
  * Update URI:        https://github.com/Libertarische-Partij/lp-aggregate
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/github-updater.php'; // Updates via GitHub-releases.
 
-const LP_AGG_VERSION = '1.4.1';
+const LP_AGG_VERSION = '1.5.0';
 const LP_AGG_OPTION  = 'lp_aggregate_settings';
 const LP_AGG_LOG     = 'lp_aggregate_log';
 const LP_AGG_CRON    = 'lp_aggregate_run';
@@ -510,6 +510,8 @@ add_filter(
 			$soort = 'Publicaties';
 		}
 		$wat = 'Publicaties' === $soort ? 'publicatie' : ( 'tribe_events' === get_post_type( $id ) ? 'evenement' : 'artikel' );
+		// Balkje met de bron onder de titel, zoals bij evenementen (die krijgen het via het script onderaan).
+		$bron = 'tribe_events' === get_post_type( $id ) ? '' : '<span class="lp-agg-bron" aria-hidden="true">' . esc_html( preg_replace( '/^www\./', '', $host ) ) . '</span>';
 		return (string) preg_replace_callback(
 			'#<a\b([^>]*)>(.*?)</a>#s',
 			static function ( array $m ) use ( $host, $wat ): string {
@@ -522,7 +524,7 @@ add_filter(
 			},
 			$html,
 			1
-		);
+		) . $bron;
 	},
 	20,
 	3
@@ -569,7 +571,7 @@ add_action(
 	new MutationObserver(function(m){ m.forEach(function(r){ r.addedNodes.forEach(function(n){ if (n.nodeType === 1) { mark(n); } }); }); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-<style>.lp-agg-bron{display:inline-block;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.15em .55em;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"Bij ";}</style>
+<style>.lp-agg-bron{display:inline-block;align-self:flex-start;width:auto;margin:.35em 0 .25em;padding:.15em .55em;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6921a;color:#fff}.lp-agg-bron::before{content:"\2192\00a0";}</style>
 		<?php
 	},
 	50
