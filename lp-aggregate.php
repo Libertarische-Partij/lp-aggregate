@@ -25,7 +25,7 @@ const LP_AGG_CRON    = 'lp_aggregate_run';
 
 function lp_agg_default_sources(): array {
 	return array(
-		'libertairperspectief' => array( 'naam' => 'Libertair Perspectief', 'url' => 'https://libertairperspectief.nl', 'soort' => 'Publicaties', 'artikelen' => 1, 'evenementen' => 0, 'kaart' => (int) attachment_url_to_postid( content_url( 'uploads/2026/12/libertair-perspectief-doorverwijzing.png' ) ) ),
+		'libertairperspectief' => array( 'naam' => 'Libertair Perspectief', 'url' => 'https://libertairperspectief.nl', 'soort' => 'Publicaties', 'artikelen' => 1, 'evenementen' => 0, 'kaart' => (int) attachment_url_to_postid( content_url( 'uploads/2026/12/libertair-perspectief-doorverwijzing-zonder-knop.png' ) ) ),
 		'koerbagh'             => array( 'naam' => 'Koerbagh Instituut', 'url' => 'https://koerbagh-instituut.nl', 'soort' => 'Artikelen', 'artikelen' => 1, 'evenementen' => 1 ),
 		'mises'                => array( 'naam' => 'Mises Nederland', 'url' => 'https://mises.nl', 'soort' => 'Artikelen', 'artikelen' => 1, 'evenementen' => 1 ),
 	);
